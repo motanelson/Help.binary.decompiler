@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HELPSC Compiler — Binary Tree to HTML</title>
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #d1fae5;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    .compiler-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Toolbar */
+    .topbar {
+      height: 54px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      color: var(--text-subtle);
+      font-weight: 400;
+      font-size: 12px;
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .text-input {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 10px;
+      outline: none;
+      width: 195px;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11.5px;
+    }
+
+    /* Main Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      height: 40px;
+      padding: 0 14px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    /* Left Panel: Upload Dropzone & Compiler Diagnostics */
+    .left-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: auto;
+      flex: 1;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-app);
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .dropzone-sub {
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      line-height: 1.45;
+    }
+
+    .error-box {
+      display: none;
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid #fecaca;
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .stats-list {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .stat-row:last-child {
+      border-bottom: none;
+    }
+
+    .stat-label {
+      color: var(--text-subtle);
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg-app);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pill-ok {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .pill-err {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    /* Right Panel: Compiled HTML Output */
+    .tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      border-color: var(--border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .output-body {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .code-output {
+      flex: 1;
+      overflow: auto;
+      padding: 10px 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: #ffffff;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 14px 0 0;
+      white-space: pre;
+    }
+
+    .code-line:hover {
+      background: var(--bg-hover);
+    }
+
+    .line-num {
+      width: 44px;
+      text-align: right;
+      padding-right: 12px;
+      color: #94a3b8;
+      user-select: none;
+      flex-shrink: 0;
+      border-right: 1px solid #f1f5f9;
+      margin-right: 12px;
+    }
+
+    .preview-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      display: none;
+    }
+
+    .empty-output {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--text-subtle);
+      padding: 24px;
+    }
+
+    .statusbar {
+      height: 28px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="compiler-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">.HELPSC → HTML</span>
+        <span>HELPSC Binary Compiler</span>
+        <span class="brand-sub">Compiles binary tree data into HTML</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="uploadBtn" class="btn" type="button">
+          📂 Upload Binary File
+        </button>
+        <input id="fileInput" type="file" accept=".helpsc,.bin" hidden />
+
+        <input
+          id="outputFilenameInput"
+          class="text-input"
+          type="text"
+          value="compiled-help.html"
+          aria-label="Compiled HTML filename"
+          title="Output .html filename"
+        />
+
+        <button id="downloadHtmlBtn" class="btn btn-primary" type="button" disabled>
+          ⬇ Download HTML
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Compiler Workspace -->
+    <main class="workspace">
+      <!-- Left: Binary Input & Compiler Info -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">Binary Input &amp; Diagnostics</span>
+          <span id="compilerStatusPill" class="pill">IDLE</span>
+        </div>
+
+        <div class="left-body">
+          <div id="dropzone" class="dropzone">
+            <div class="dropzone-title">Upload a .helpsc Binary File</div>
+            <div class="dropzone-sub">
+              Drag &amp; drop a binary file here or click the button below to compile it to HTML.
+            </div>
+            <button id="dropUploadBtn" class="btn btn-sm btn-primary" type="button">
+              📂 Choose .helpsc File
+            </button>
+          </div>
+
+          <div id="errorBox" class="error-box"></div>
+
+          <label class="option-row">
+            <input id="doctypeToggle" type="checkbox" checked />
+            <span>Prepend <code>&lt;!DOCTYPE html&gt;</code> header</span>
+          </label>
+
+          <div class="stats-list">
+            <div class="stat-row">
+              <span class="stat-label">Source File</span>
+              <span id="statFile" class="stat-val">—</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Signature</span>
+              <span id="statSig" class="stat-val">—</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Version (int32)</span>
+              <span id="statVer" class="stat-val">—</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Binary Tree Nodes</span>
+              <span id="statNodes" class="stat-val">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Input Binary Size</span>
+              <span id="statInBytes" class="stat-val">0 B</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Compiled HTML Size</span>
+              <span id="statOutBytes" class="stat-val">0 B</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Compiled HTML Output -->
+      <section class="card">
+        <div class="card-header">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="code" type="button">Compiled HTML Output</button>
+            <button class="tab-btn" data-tab="preview" type="button">Rendered Preview</button>
+          </div>
+
+          <button id="copyHtmlBtn" class="btn btn-sm" type="button" disabled>
+            Copy HTML
+          </button>
+        </div>
+
+        <div class="output-body">
+          <div id="emptyOutput" class="empty-output">
+            <div>
+              <div style="font-weight:600;color:var(--text-main);margin-bottom:6px;">
+                No Binary File Compiled Yet
+              </div>
+              <div style="font-size:12px;">
+                Upload a <code>.helpsc</code> file to compile its binary tree into HTML.
+              </div>
+            </div>
+          </div>
+
+          <div id="codeOutput" class="code-output" style="display:none;"></div>
+
+          <iframe
+            id="previewFrame"
+            class="preview-frame"
+            title="Compiled HTML Preview"
+            sandbox="allow-same-origin"
+          ></iframe>
+        </div>
+      </section>
+    </main>
+
+    <!-- Status Bar -->
+    <footer class="statusbar">
+      <span id="statusText">Ready — Upload a .helpsc binary file to compile to HTML</span>
+      <span>Expected Header: "HELPSC" + int32(1)</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const uploadBtn = document.getElementById("uploadBtn");
+      const dropUploadBtn = document.getElementById("dropUploadBtn");
+      const fileInput = document.getElementById("fileInput");
+      const dropzone = document.getElementById("dropzone");
+      const outputFilenameInput = document.getElementById("outputFilenameInput");
+      const downloadHtmlBtn = document.getElementById("downloadHtmlBtn");
+      const copyHtmlBtn = document.getElementById("copyHtmlBtn");
+      const doctypeToggle = document.getElementById("doctypeToggle");
+
+      const compilerStatusPill = document.getElementById("compilerStatusPill");
+      const errorBox = document.getElementById("errorBox");
+      const statFile = document.getElementById("statFile");
+      const statSig = document.getElementById("statSig");
+      const statVer = document.getElementById("statVer");
+      const statNodes = document.getElementById("statNodes");
+      const statInBytes = document.getElementById("statInBytes");
+      const statOutBytes = document.getElementById("statOutBytes");
+
+      const emptyOutput = document.getElementById("emptyOutput");
+      const codeOutput = document.getElementById("codeOutput");
+      const previewFrame = document.getElementById("previewFrame");
+      const statusText = document.getElementById("statusText");
+      const tabBtns = document.querySelectorAll(".tab-btn");
+
+      const VOID_TAGS = new Set([
+        "area", "base", "br", "col", "embed", "hr", "img", "input",
+        "link", "meta", "param", "source", "track", "wbr"
+      ]);
+
+      let compiledTree = null;
+      let compiledHtml = "";
+      let activeTab = "code";
+
+      // ============================================================
+      // 1. Binary Parser ("HELPSC" + int32(1) + L/R Tree)
+      // ============================================================
+      function parseHelpscBinary(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length < 10) {
+          throw new Error("Binary file is shorter than the 10-byte HELPSC header.");
+        }
+
+        const signature = String.fromCharCode(...bytes.slice(0, 6));
+        if (signature !== "HELPSC") {
+          throw new Error(`Invalid binary signature "${signature}". Expected "HELPSC".`);
+        }
+
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const version = view.getInt32(6, true);
+        if (version !== 1) {
+          throw new Error(`Unsupported version ${version}. Expected 32-bit integer 1.`);
+        }
+
+        let offset = 10;
+        const decoder = new TextDecoder("utf-8", { fatal: true });
+
+        function readUint8() {
+          if (offset + 1 > bytes.length) {
+            throw new Error("Unexpected end of file while reading node marker.");
+          }
+          return view.getUint8(offset++);
+        }
+
+        function readInt32LE() {
+          if (offset + 4 > bytes.length) {
+            throw new Error("Unexpected end of file while reading string length.");
+          }
+          const val = view.getInt32(offset, true);
+          offset += 4;
+          return val;
+        }
+
+        function readUtf8String() {
+          const len = readInt32LE();
+          if (len < 0 || offset + len > bytes.length) {
+            throw new Error(`Invalid string byte length (${len}) at offset ${offset - 4}.`);
+          }
+          const str = decoder.decode(bytes.slice(offset, offset + len));
+          offset += len;
+          return str;
+        }
+
+        let nodeCount = 0;
+        function readNode() {
+          const marker = readUint8();
+          if (marker === 0x00) return null;
+          if (marker !== 0x01) {
+            throw new Error(`Invalid node marker 0x${marker.toString(16)} at offset ${offset - 1}.`);
+          }
+
+          const rawTag = readUtf8String();
+          const tag = /^[a-zA-Z][a-zA-Z0-9-]*$/.test(rawTag) ? rawTag : "div";
+          const attrs = readUtf8String();
+          const content = readUtf8String();
+          const left = readNode();
+          const right = readNode();
+
+          nodeCount++;
+          return { tag, attrs, content, left, right };
+        }
+
+        const root = readNode();
+        if (!root || root.tag.toLowerCase() !== "html") {
+          throw new Error("Invalid tree structure: root node must be <html>.");
+        }
+
+        return {
+          signature,
+          version,
+          root,
+          nodeCount,
+          byteLength: bytes.length
+        };
+      }
+
+      // ============================================================
+      // 2. Binary Tree -> Formatted HTML Compiler
+      // ============================================================
+      function escapeHtmlText(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function compileNodeToHtml(node, indent = 0) {
+        if (!node) return "";
+        const pad = "  ".repeat(indent);
+        const attrPart = node.attrs && node.attrs.trim() ? " " + node.attrs.trim() : "";
+        const tagLower = node.tag.toLowerCase();
+        let out = "";
+
+        if (!node.left && VOID_TAGS.has(tagLower) && !node.content) {
+          out += `${pad}<${node.tag}${attrPart} />\n`;
+        } else if (!node.left) {
+          const text = escapeHtmlText(node.content || "");
+          if (text.includes("\n")) {
+            out += `${pad}<${node.tag}${attrPart}>\n`;
+            text.split("\n").forEach(line => {
+              out += `${pad}  ${line}\n`;
+            });
+            out += `${pad}</${node.tag}>\n`;
+          } else {
+            out += `${pad}<${node.tag}${attrPart}>${text}</${node.tag}>\n`;
+          }
+        } else {
+          out += `${pad}<${node.tag}${attrPart}>\n`;
+          if (node.content && node.content.trim()) {
+            out += `${pad}  ${escapeHtmlText(node.content.trim())}\n`;
+          }
+          out += compileNodeToHtml(node.left, indent + 1);
+          out += `${pad}</${node.tag}>\n`;
+        }
+
+        if (node.right) {
+          out += compileNodeToHtml(node.right, indent);
+        }
+        return out;
+      }
+
+      function compileTreeToDocument(root) {
+        const bodyHtml = compileNodeToHtml(root, 0).trim();
+        return doctypeToggle.checked ? `<!DOCTYPE html>\n${bodyHtml}` : bodyHtml;
+      }
+
+      // ============================================================
+      // 3. UI Rendering
+      // ============================================================
+      function renderOutputViews() {
+        if (!compiledTree) {
+          emptyOutput.style.display = "grid";
+          codeOutput.style.display = "none";
+          previewFrame.style.display = "none";
+          downloadHtmlBtn.disabled = true;
+          copyHtmlBtn.disabled = true;
+          return;
+        }
+
+        compiledHtml = compileTreeToDocument(compiledTree);
+        const outBytes = new TextEncoder().encode(compiledHtml).length;
+        statOutBytes.textContent = `${outBytes} B`;
+
+        // Render line-numbered HTML output
+        codeOutput.innerHTML = "";
+        const lines = compiledHtml.split("\n");
+        lines.forEach((line, idx) => {
+          const row = document.createElement("div");
+          row.className = "code-line";
+
+          const num = document.createElement("span");
+          num.className = "line-num";
+          num.textContent = idx + 1;
+
+          const text = document.createElement("span");
+          text.textContent = line;
+
+          row.appendChild(num);
+          row.appendChild(text);
+          codeOutput.appendChild(row);
+        });
+
+        previewFrame.srcdoc = compiledHtml;
+        emptyOutput.style.display = "none";
+        codeOutput.style.display = activeTab === "code" ? "block" : "none";
+        previewFrame.style.display = activeTab === "preview" ? "block" : "none";
+
+        downloadHtmlBtn.disabled = false;
+        copyHtmlBtn.disabled = false;
+      }
+
+      async function handleBinaryFile(file) {
+        if (!file) return;
+        errorBox.style.display = "none";
+
+        try {
+          const buffer = await file.arrayBuffer();
+          const parsed = parseHelpscBinary(buffer);
+          compiledTree = parsed.root;
+
+          // Suggest matching .html filename
+          const baseName = file.name.replace(/\.(helpsc|bin)$/i, "");
+          outputFilenameInput.value = `${baseName || "compiled-help"}.html`;
+
+          compilerStatusPill.className = "pill pill-ok";
+          compilerStatusPill.textContent = "COMPILED";
+          statFile.textContent = file.name;
+          statSig.textContent = parsed.signature;
+          statVer.textContent = String(parsed.version);
+          statNodes.textContent = String(parsed.nodeCount);
+          statInBytes.textContent = `${parsed.byteLength} B`;
+
+          renderOutputViews();
+          statusText.textContent = `Compiled "${file.name}" (${parsed.nodeCount} nodes) to HTML`;
+        } catch (err) {
+          compiledTree = null;
+          compiledHtml = "";
+
+          compilerStatusPill.className = "pill pill-err";
+          compilerStatusPill.textContent = "ERROR";
+          statFile.textContent = file.name;
+          statSig.textContent = "INVALID";
+          statVer.textContent = "—";
+          statNodes.textContent = "0";
+          statInBytes.textContent = `${file.size} B`;
+          statOutBytes.textContent = "0 B";
+
+          errorBox.textContent = `Compilation failed: ${err.message}`;
+          errorBox.style.display = "block";
+          statusText.textContent = `Failed to compile "${file.name}"`;
+          renderOutputViews();
+        }
+      }
+
+      // ============================================================
+      // 4. Events
+      // ============================================================
+      uploadBtn.addEventListener("click", () => fileInput.click());
+      dropUploadBtn.addEventListener("click", () => fileInput.click());
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file) handleBinaryFile(file);
+        fileInput.value = "";
+      });
+
+      doctypeToggle.addEventListener("change", () => {
+        if (compiledTree) renderOutputViews();
+      });
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          tabBtns.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeTab = btn.dataset.tab;
+          renderOutputViews();
+        });
+      });
+
+      copyHtmlBtn.addEventListener("click", async () => {
+        if (!compiledHtml) return;
+        try {
+          await navigator.clipboard.writeText(compiledHtml);
+          statusText.textContent = "Copied compiled HTML to clipboard";
+        } catch {
+          statusText.textContent = "Clipboard permission unavailable";
+        }
+      });
+
+      downloadHtmlBtn.addEventListener("click", () => {
+        if (!compiledHtml) return;
+
+        let filename = outputFilenameInput.value.trim() || "compiled-help.html";
+        if (!/\.html?$/i.test(filename)) {
+          filename += ".html";
+        }
+
+        const blob = new Blob([compiledHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        statusText.textContent = `Downloaded compiled HTML as "${filename}"`;
+      });
+
+      // Drag & Drop support
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("drag-over");
+      });
+
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("drag-over");
+      });
+
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("drag-over");
+        const file = e.dataTransfer.files[0];
+        if (file) handleBinaryFile(file);
+      });
+    })();
+  </script>
+</body>
+</html>
